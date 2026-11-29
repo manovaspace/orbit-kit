@@ -46,8 +46,8 @@ func orbitKeys(t *testing.T, url string) map[string]bool {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	iter := client.Scan(ctx, 0, "orbit:*", 1000).Iterator()
-	for iter.Next(ctx) {
-		keys[iter.Val()] = true
+	for key := range iter.Vals(ctx) {
+		keys[key] = true
 	}
 	if err := iter.Err(); err != nil {
 		t.Fatalf("scan redis keys: %v", err)
