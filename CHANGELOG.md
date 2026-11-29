@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.2](https://github.com/manovaspace/orbit-kit/compare/v0.1.1...v0.1.2) (2026-11-29)
+
+
+### Bug Fixes
+
+* **redisbus:** use ScanIterator.Vals in test ([875bb6b](https://github.com/manovaspace/orbit-kit/commit/875bb6be7374c424ffbfc93afc5bb317df7a945f))
+
 ## [0.1.1](https://github.com/manovaspace/orbit-kit/compare/v0.1.0...v0.1.1) (2026-11-22)
 
 
