@@ -2,6 +2,7 @@ package messagebus
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"sync"
@@ -39,6 +40,9 @@ func New(cfg Config) (Bus, error) {
 func (b *natsBus) Publish(ctx context.Context, subject string, env Envelope) error {
 	if err := ValidateSubject(subject); err != nil {
 		return fmt.Errorf("%w: %s", ErrInvalidSubject, err)
+	}
+	if err := b.ensureStream(subject); err != nil {
+		return fmt.Errorf("messagebus nats: ensure stream: %w", err)
 	}
 	if env.Type != subject {
 		return fmt.Errorf("messagebus: envelope type %q must match subject %q", env.Type, subject)
@@ -146,6 +150,8 @@ func (b *natsBus) ensureStream(subject string) error {
 	stream := domain
 	if _, err := b.js.StreamInfo(stream); err == nil {
 		return nil
+	} else if !errors.Is(err, nats.ErrStreamNotFound) {
+		return err
 	}
 	_, err = b.js.AddStream(&nats.StreamConfig{
 		Name:      stream,
@@ -154,6 +160,14 @@ func (b *natsBus) ensureStream(subject string) error {
 		MaxAge:    7 * 24 * time.Hour,
 		MaxBytes:  1 << 30,
 	})
+	if err == nil || errors.Is(err, nats.ErrStreamNameAlreadyInUse) {
+		return nil
+	}
+	// Concurrent first subscribers can race between StreamInfo and AddStream.
+	// Accept the race only if the expected stream now exists.
+	if _, infoErr := b.js.StreamInfo(stream); infoErr == nil {
+		return nil
+	}
 	return err
 }
 
