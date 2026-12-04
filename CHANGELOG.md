@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.3](https://github.com/manovaspace/orbit-kit/compare/v0.1.2...v0.1.3) (2026-12-04)
+
+
+### Bug Fixes
+
+* **messagebus:** ensure JetStream stream before publish and under subscribe races ([#10](https://github.com/manovaspace/orbit-kit/issues/10)) ([db70552](https://github.com/manovaspace/orbit-kit/commit/db70552f1dec6cbad8ddf9651e453508545fa41b)), closes [#9](https://github.com/manovaspace/orbit-kit/issues/9)
+
 ## [0.1.2](https://github.com/manovaspace/orbit-kit/compare/v0.1.1...v0.1.2) (2026-11-29)
 
 
