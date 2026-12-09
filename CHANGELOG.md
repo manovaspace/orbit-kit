@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.4](https://github.com/manovaspace/orbit-kit/compare/v0.1.3...v0.1.4) (2026-12-09)
+
+
+### Bug Fixes
+
+* **messagebus:** scope NATS durable name by Config.Source and allow StreamMaxBytes override ([f1ff53d](https://github.com/manovaspace/orbit-kit/commit/f1ff53d368263b38796285a256cc250597d25c42))
+* **messagebus:** scope NATS durable name by Config.Source and allow StreamMaxBytes override ([b4577bf](https://github.com/manovaspace/orbit-kit/commit/b4577bff48412adf826dc6c46568ea7e2ed84f90))
+
 ## [0.1.3](https://github.com/manovaspace/orbit-kit/compare/v0.1.2...v0.1.3) (2026-12-04)
 
 
