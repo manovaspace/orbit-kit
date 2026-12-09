@@ -7,6 +7,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 
 	"github.com/nats-io/nats.go"
 	"go.opentelemetry.io/otel"
@@ -64,9 +65,10 @@ func (b *natsBus) Subscribe(ctx context.Context, subject string, handler Handler
 	if err := b.ensureStream(subject); err != nil {
 		return err
 	}
-	sub, err := b.js.Subscribe(subject, func(msg *nats.Msg) {
+	durable := durableName(b.cfg.Source, subject)
+	sub, err := b.js.QueueSubscribe(subject, durable, func(msg *nats.Msg) {
 		b.handleMessage(ctx, subject, msg, handler)
-	}, nats.ManualAck(), nats.AckExplicit(), nats.Durable(durableName(subject)))
+	}, nats.ManualAck(), nats.AckExplicit(), nats.Durable(durable))
 	if err != nil {
 		return fmt.Errorf("messagebus nats: subscribe: %w", err)
 	}
@@ -158,7 +160,7 @@ func (b *natsBus) ensureStream(subject string) error {
 		Subjects:  []string{domain + ".>"},
 		Retention: nats.LimitsPolicy,
 		MaxAge:    7 * 24 * time.Hour,
-		MaxBytes:  1 << 30,
+		MaxBytes:  streamMaxBytes(b.cfg),
 	})
 	if err == nil || errors.Is(err, nats.ErrStreamNameAlreadyInUse) {
 		return nil
@@ -171,9 +173,40 @@ func (b *natsBus) ensureStream(subject string) error {
 	return err
 }
 
-func durableName(subject string) string {
-	// NATS durable names cannot contain '.'.
-	return "orbit-" + strings.ReplaceAll(subject, ".", "_")
+const defaultStreamMaxBytes int64 = 1 << 30
+
+func streamMaxBytes(cfg Config) int64 {
+	if cfg.StreamMaxBytes <= 0 {
+		return defaultStreamMaxBytes
+	}
+	return cfg.StreamMaxBytes
+}
+
+// durableName derives the JetStream durable consumer and queue-group name.
+//
+// Migration note: setting Config.Source changes the durable name from
+// "orbit-<subject>" to "orbit-<source>_<subject>". Any pre-existing
+// "orbit-<subject>" consumers on the stream are no longer bound and should be
+// removed after services roll over so old consumers do not retain messages.
+func durableName(source, subject string) string {
+	src := strings.TrimSpace(source)
+	if src == "" {
+		return "orbit-" + sanitizeDurable(subject)
+	}
+	return "orbit-" + sanitizeDurable(src) + "_" + sanitizeDurable(subject)
+}
+
+// sanitizeDurable replaces characters disallowed in NATS durable names
+// ('.', '/', '*', '>', and whitespace) with '_'.
+func sanitizeDurable(s string) string {
+	return strings.Map(func(r rune) rune {
+		switch {
+		case r == '.', r == '/', r == '*', r == '>', unicode.IsSpace(r):
+			return '_'
+		default:
+			return r
+		}
+	}, s)
 }
 
 type headerCarrier nats.Header

@@ -22,11 +22,13 @@ type Bus interface {
 }
 
 // Config holds message bus options. URL is used by the NATS transport.
+// StreamMaxBytes caps the NATS JetStream stream size (defaults to 1 GiB when <= 0).
 type Config struct {
-	URL         string
-	MaxAttempts int
-	Source      string
-	Version     string
+	URL            string
+	MaxAttempts    int
+	Source         string
+	Version        string
+	StreamMaxBytes int64
 }
 
 func (c *Config) attempts() int {
